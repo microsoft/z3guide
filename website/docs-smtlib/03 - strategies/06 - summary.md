@@ -3,7 +3,7 @@ title: Tactics Summary
 sidebar_position: 6
 ---
 
-<!-- Generated from Z3Prover/z3 release z3-5.3.3. Do not edit manually. -->
+<!-- Generated from Z3Prover/z3 release z3-5.5.0. Do not edit manually. -->
 
 ## Tactic ackernannize_bv
 
@@ -149,6 +149,55 @@ Use `elim-term-ite` elsewhere when possible.
 ### Notes
 
 
+
+
+## Tactic bv-canonical-sums
+
+### Short Description
+
+Write linear bit-vector sums in a canonical form and balance linear equalities,
+so that equal linear forms up to sign and constant share one adder after bit-blasting.
+
+### Long Description
+
+A sum is a term with a `bvadd` or `bvsub`, built from those, `bvneg`, `bvnot` and
+multiplication by a constant `k` (read as coefficient `k` on a leaf; a multiple of a
+sum other than -1 is a leaf). It is written as `(bvadd (bvadd P (bvnot N)) c+1)`,
+or `(bvadd P c)` if it has no negative leaves: `P` and `N` are n-ary sums of the
+leaves with positive and negative coefficients, `(bvmul k leaf)` for a coefficient
+`k` other than 1, ordered by their base term (a term, its zero extension and its
+low extract have the same base), and the constant comes last. An equality with a
+sum side is written as `(= (bvadd P c) N)` with `P` the larger side, or `(= P -c)`.
+Sums have no `bvsub` and no `bvneg`. A lone `bvnot`, `bvneg` or `bvmul` on a leaf
+is not a sum and stays as it is. Each assertion is replaced by an equivalent one;
+no variable is eliminated. Run `max-bv-sharing` afterwards to associate the n-ary
+sums.
+
+The rewrite is kept only if it shrinks the bit-blasted circuit (parameter
+`size_guard`, on by default): the assertions with a sum or a balanced equality,
+cut down to the sums, their leaves (as fresh constants) and the cheap context
+above them, are associated by `max-bv-sharing` and bit-blasted before and after
+the rewrite, and the rewrite is kept for the whole goal if it has fewer distinct
+gates. If the guard would blast more than `size_guard_max_bits` bits, the goal is
+left unchanged.
+
+### Example
+
+```z3
+(declare-const x (_ BitVec 8))
+(declare-const y (_ BitVec 8))
+(declare-const z (_ BitVec 8))
+(assert (= (bvsub (bvadd x y) z) #x05))
+(assert (bvult (bvsub #x10 (bvadd x y)) z))
+(apply (using-params bv-canonical-sums :size_guard false))
+```
+
+### Parameters
+
+ Parameter | Type | Description | Default
+ ----------|------|-------------|--------
+size_guard | bool  |  keep the rewrite only if it shrinks the bit-blasted sums and their context (counted in distinct gates) | true
+size_guard_max_bits | unsigned int  |  leave the goal unchanged if the size guard would blast more bits than this | 1000000
 
 
 ## Tactic bv-divrem-bounds
@@ -333,6 +382,7 @@ It hoists nested if-then-else expressions inside terms into the top level of the
  Parameter | Type | Description | Default
  ----------|------|-------------|--------
 cofactor_equalities | bool  |  (default: true) use equalities to rewrite bodies of ite-expressions. This is potentially expensive. |
+max_memory | unsigned int  |  (default: infty) maximum amount of memory in megabytes. | 4294967295
 
 
 ## Tactic ctx-simplify
@@ -460,6 +510,7 @@ bv.solver | unsigned int  |  bit-vector solver engine: 0 - bit-blasting, 1 - pol
 bv.watch_diseq | bool  |  use watch lists instead of eager axioms for bit-vectors | false
 candidate_models | bool  |  create candidate models even when quantifier or theory reasoning is incomplete | false
 case_split | unsigned int  |  0 - case split based on variable activity, 1 - similar to 0, but delay case splits created during the search, 2 - similar to 0, but cache the relevancy, 3 - case split based on relevancy (structural splitting), 4 - case split on relevancy and activity, 5 - case split on relevancy and current goal, 6 - activity-based case split with theory-aware branching activity | 1
+case_split_relevant_first | bool  |  prefer relevant variables in activity-based case splits (case_split=0,1,2) when relevancy is enabled | false
 clause_proof | bool  |  record a clausal proof; with proof=true, replace learned-clause proof DAGs by a clause trail | false
 core.extend_nonlocal_patterns | bool  |  extend unsat cores with literals that have quantifiers with patterns that contain symbols which are not in the quantifier's body | false
 core.extend_patterns | bool  |  extend unsat core with literals that trigger (potential) quantifier instances | false
@@ -526,6 +577,7 @@ ff.unique_depth | unsigned int  |  maximum Boolean split depth in uniqueness sea
 ff.unique_equalities | bool  |  add derived root equalities after uniqueness propagation | false
 ff.unique_nodes | unsigned int  |  maximum nodes in uniqueness search | 50000
 ff.unique_work | unsigned int  |  local work allowance for the entire uniqueness attempt | 1000000
+finite_set.reuse_witness | bool  |  reuse known distinguishing members instead of introducing finite-set extensionality witnesses (may change branching) | false
 ho_matching | bool  |  higher-order matching for quantifier instantiation | false
 ho_matching_bound | unsigned int  |  per-problem expansion-step budget of the higher-order matching search; bounds the (undecidable) HO unification to guarantee termination | 10000
 ho_qmatcher | bool  |  higher-order matching and term-enumeration quantifier engine | false
@@ -571,24 +623,29 @@ restart.max | unsigned int  |  maximal number of restarts. | 4294967295
 restart_factor | double  |  when using geometric (or inner-outer-geometric) progression of restarts, it specifies the constant used to multiply the current restart threshold | 1.1
 restart_strategy | unsigned int  |  0 - geometric, 1 - inner-outer-geometric, 2 - luby, 3 - fixed, 4 - arithmetic | 1
 restricted_quasi_macros | bool  |  try to find universally quantified formulas that are restricted quasi-macros | false
-seq.max_unfolding | unsigned int  |  maximal unfolding depth for checking string equations and regular expressions | 1000000000
-seq.min_unfolding | unsigned int  |  initial bound for strings whose lengths are bounded by iterative deepening. Set this to a higher value if there are only models with larger string lengths | 1
-seq.parikh_chars | unsigned int  |  how many distinct characters the Parikh abstraction keeps apart. The remaining characters share one class | 6
-seq.parikh_k | unsigned int  |  maximal factor length of the Parikh abstraction over word equations. 1 counts single characters, 2 also counts adjacent pairs. 0 disables the abstraction. Values above 2 are clamped to 2 | 0
-seq.parikh_n | unsigned int  |  maximal modulus the Parikh abstraction over word equations uses to separate positions by their residue. 1 ignores positions | 2
+seq.block_compression | unsigned int  |  nseq: split a variable against a whole character block at once; 0 means unlimited | 0
+seq.eq_approx | bool  |  nseq: enable eq_approx_split (c3's opt-in rule) | false
+seq.mem_monadic_endgame | bool  |  nseq: use seq_monadic with ambient length bounds as the end-game witness solver | false
+seq.mem_parikh | bool  |  nseq: enable mem_parikh_split (c3's Parikh feasibility check) | false
+seq.monadic_leaf | bool  |  nseq: enable mem_leaf_split, the whole-language monadic decision over plain regex memberships | true
+seq.monadic_leaf_budget | unsigned int  |  nseq: work budget for mem_leaf_split's per-node ask | 300000
+seq.monadic_leaf_budget_root | unsigned int  |  nseq: work budget for mem_leaf_split's root-only ask | 50000
+seq.monadic_leaf_root | bool  |  nseq: run one refutation-only mem_leaf_split ask at the search root | true
+seq.monadic_leaf_root_period | unsigned int  |  nseq: while equations are pending, retry the root-only mem_leaf_split ask every N split() visits (0 = ask once only) | 64
+seq.power_trichotomy | bool  |  nseq: enable decomposition of power terms based on each other | true
 seq.regex_budget | unsigned int  |  work budget (search nodes and product expansions) for a single decision of the monadic regular-expression solver, after which it gives up. A budget of 0 makes it give up immediately | 1000000
-seq.regex_monadic | bool  |  use the monadic regular-expression end-game solver | true
 seq.regex_orientation | symbol  |  direction the monadic regular-expression solver reads memberships in. options are: 'forward', 'reversed' (solve rev(t) in rev(R), which is equisatisfiable and can have a far smaller derivative automaton), 'retry' (read forwards and, if the search runs out of budget, read the same decision backwards) | retry
+seq.regex_precheck | bool  |  nseq: incremental single-variable regex-intersection feasibility check | true
 seq.regex_split | unsigned int  |  maximum refinement rounds the monadic regular-expression solver spends decomposing a membership in an intersection of regexes, once reading the decision in both directions has run out of budget. Each round decides a relaxation that keeps only some of the intersected regexes: a relaxation that is unsatisfiable refutes the original, and a model accepted by every dropped regex satisfies it. 0 disables the decomposition | 10
 seq.regex_transition_mode | symbol  |  transition mode of the monadic regular-expression solver. options are: 'light-ant' (split derivative targets over top-level unions), 'brz' (keep derivative targets in Brzozowski normal form) | light-ant
-seq.split_w_len | bool  |  enable splitting guided by length constraints | true
-seq.validate | bool  |  enable self-validation of theory axioms created by seq theory | false
+seq.regular | bool  |  nseq: group regular string observations and take exact preimages before general rewriting | true
+seq.regular_max_steps | unsigned int  |  nseq: work limit for transactional grouped regular preprocessing | 100000
 sls.enable | bool  |  enable sls co-processor with SMT engine | false
 sls.parallel | bool  |  use sls co-processor in parallel or sequential with SMT engine | true
 solve_eqs | bool  |  pre-processing: solve equalities | true
 solve_eqs.linear | bool  |  allow only linear substitutions where a variable is replaced by a term having at most one non-constant argument | false
 solve_eqs.non_ground | bool  |  pre-processing: solve equalities. Allow eliminating variables by non-ground solutions which can break behavior for model evaluation. | true
-string_solver | symbol  |  solver for string/sequence theories. options are: 'z3str3' (specialized string solver), 'seq' (sequence solver), 'auto' (use static features to choose best solver), 'empty' (a no-op solver that forces an answer unknown if strings were used), 'none' (no solver) | seq
+string_solver | symbol  |  string/sequence solver: nseq (also seq or auto), empty, char, or none | nseq
 term_enumeration | bool  |  use term enumeration to populate instantiation sets for higher-order variables during model-based quantifier instantiation | false
 theory_aware_branching | bool  |  Allow the context to use extra information from theory solvers regarding literal branching prioritization. | false
 theory_case_split | bool  |  Allow the context to use heuristics involving theory case splits, which are a set of literals of which exactly one can be assigned True. If this option is false, the context will generate extra axioms to enforce this instead. | false
@@ -669,6 +726,7 @@ local_ctx | bool  |  perform local (i.e., cheap) context simplifications | false
 local_ctx_limit | unsigned int  |  limit for applying local context simplifier | 4294967295
 max_degree | unsigned int  |  max degree of algebraic numbers (and power operators) processed by simplifier. | 64
 max_memory | unsigned int  |  maximum amount of memory in megabytes | 4294967295
+max_recfun_unfoldings | unsigned int  |  maximum number of recursive function unfoldings when simplifying a term. Applications beyond the limit are not unfolded by the simplifier. | 100000
 max_steps | unsigned int  |  maximum number of steps | 4294967295
 mul2concat | bool  |  replace multiplication by a power of two into a concatenation | false
 mul_to_power | bool  |  collpase (* t ... t) into (^ t k), it is ignored if expand_power is true. | false
@@ -1212,6 +1270,7 @@ local_ctx | bool  |  perform local (i.e., cheap) context simplifications | false
 local_ctx_limit | unsigned int  |  limit for applying local context simplifier | 4294967295
 max_degree | unsigned int  |  max degree of algebraic numbers (and power operators) processed by simplifier. | 64
 max_memory | unsigned int  |  maximum amount of memory in megabytes | 4294967295
+max_recfun_unfoldings | unsigned int  |  maximum number of recursive function unfoldings when simplifying a term. Applications beyond the limit are not unfolded by the simplifier. | 100000
 max_steps | unsigned int  |  maximum number of steps | 4294967295
 mul2concat | bool  |  replace multiplication by a power of two into a concatenation | false
 mul_to_power | bool  |  collpase (* t ... t) into (^ t k), it is ignored if expand_power is true. | false
@@ -1312,6 +1371,7 @@ local_ctx | bool  |  perform local (i.e., cheap) context simplifications | false
 local_ctx_limit | unsigned int  |  limit for applying local context simplifier | 4294967295
 max_degree | unsigned int  |  max degree of algebraic numbers (and power operators) processed by simplifier. | 64
 max_memory | unsigned int  |  maximum amount of memory in megabytes | 4294967295
+max_recfun_unfoldings | unsigned int  |  maximum number of recursive function unfoldings when simplifying a term. Applications beyond the limit are not unfolded by the simplifier. | 100000
 max_steps | unsigned int  |  maximum number of steps | 4294967295
 mul2concat | bool  |  replace multiplication by a power of two into a concatenation | false
 mul_to_power | bool  |  collpase (* t ... t) into (^ t k), it is ignored if expand_power is true. | false
@@ -1555,6 +1615,8 @@ cardinality and pseudo-Boolean constraints and replace them by Booleans.
  Parameter | Type | Description | Default
  ----------|------|-------------|--------
 compile_equality | bool  |  (default:false) compile equalities into pseudo-Boolean equality |
+lia2card.max_ite_nesting | unsigned int  |  (default: 4) maximal nesting depth for ite expressions to be compiled into PB constraints |
+lia2card.max_range | unsigned int  |  (default: 100) maximal range of integers to compilation into Booleans |
 
 
 ## Tactic lia2pb
@@ -2038,6 +2100,7 @@ local_ctx | bool  |  perform local (i.e., cheap) context simplifications | false
 local_ctx_limit | unsigned int  |  limit for applying local context simplifier | 4294967295
 max_degree | unsigned int  |  max degree of algebraic numbers (and power operators) processed by simplifier. | 64
 max_memory | unsigned int  |  maximum amount of memory in megabytes | 4294967295
+max_recfun_unfoldings | unsigned int  |  maximum number of recursive function unfoldings when simplifying a term. Applications beyond the limit are not unfolded by the simplifier. | 100000
 max_rounds | unsigned int  |  maximum number of rounds. | 4
 max_steps | unsigned int  |  maximum number of steps | 4294967295
 mul2concat | bool  |  replace multiplication by a power of two into a concatenation | false
@@ -2097,7 +2160,7 @@ bv_le_extra | bool  |  additional bu_(u/s)le simplifications | false
 bv_not_simpl | bool  |  apply simplifications for bvnot | false
 bv_sort_ac | bool  |  sort the arguments of all AC operators | true
 cache_all | bool  |  cache all intermediate results. | false
-complete | bool  |  add constraints to make sure that any interpretation of a underspecified arithmetic operators is a function. The result will include additional uninterpreted functions/constants: /0, div0, mod0, 0^0, neg-root | true
+complete | bool  |  add constraints to make sure that any interpretation of a underspecified arithmetic operators is a function. The result will include additional uninterpreted functions/constants: /0, div0, mod0, neg-root | true
 elim_and | bool  |  conjunctions are rewritten using negation and disjunctions | false
 elim_inverses | bool  |  eliminate inverse trigonometric functions (asin, acos, atan). | true
 elim_ite | bool  |  eliminate ite in favor of and/or | true
@@ -2126,6 +2189,7 @@ local_ctx | bool  |  perform local (i.e., cheap) context simplifications | false
 local_ctx_limit | unsigned int  |  limit for applying local context simplifier | 4294967295
 max_degree | unsigned int  |  max degree of algebraic numbers (and power operators) processed by simplifier. | 64
 max_memory | unsigned int  |  maximum amount of memory in megabytes | 4294967295
+max_recfun_unfoldings | unsigned int  |  maximum number of recursive function unfoldings when simplifying a term. Applications beyond the limit are not unfolded by the simplifier. | 100000
 max_steps | unsigned int  |  maximum number of steps | 4294967295
 mode | symbol  |  NNF translation mode: skolem (skolem normal form), quantifiers (skolem normal form + quantifiers in NNF), full | skolem
 mul2concat | bool  |  replace multiplication by a power of two into a concatenation | false
@@ -2293,6 +2357,7 @@ blocked_clause_limit | unsigned int  |  maximum number of literals visited durin
 bound_simplifier | bool  |  apply bounds simplification during pre-processing | true
 branching.anti_exploration | bool  |  apply anti-exploration heuristic for branch selection | false
 branching.heuristic | symbol  |  branching heuristic vsids, chb | vsids
+branching.stale_lowest | bool  |  vsids only: once there has been a conflict, when the best variable by activity is stale (activity below the activity increment divided by 2^10), decide the lowest-index unassigned variable instead | true
 burst_search | unsigned int  |  number of conflicts before first global simplification | 100
 bv.delay | bool  |  delay internalize expensive bit-vector operations | false
 bv.enable_int2bv | bool  |  enable support for int2bv and bv2int operators | true
@@ -2312,6 +2377,7 @@ candidate_models | bool  |  create candidate models even when quantifier or theo
 cardinality.encoding | symbol  |  encoding used for at-most-k constraints: grouped, bimander, ordered, unate, circuit | grouped
 cardinality.solver | bool  |  use cardinality solver | true
 case_split | unsigned int  |  0 - case split based on variable activity, 1 - similar to 0, but delay case splits created during the search, 2 - similar to 0, but cache the relevancy, 3 - case split based on relevancy (structural splitting), 4 - case split on relevancy and activity, 5 - case split on relevancy and current goal, 6 - activity-based case split with theory-aware branching activity | 1
+case_split_relevant_first | bool  |  prefer relevant variables in activity-based case splits (case_split=0,1,2) when relevancy is enabled | false
 cce | bool  |  eliminate covered clauses | false
 clause_proof | bool  |  record a clausal proof; with proof=true, replace learned-clause proof DAGs by a clause trail | false
 core.extend_nonlocal_patterns | bool  |  extend unsat cores with literals that have quantifiers with patterns that contain symbols which are not in the quantifier's body | false
@@ -2412,6 +2478,7 @@ ff.unique_depth | unsigned int  |  maximum Boolean split depth in uniqueness sea
 ff.unique_equalities | bool  |  add derived root equalities after uniqueness propagation | false
 ff.unique_nodes | unsigned int  |  maximum nodes in uniqueness search | 50000
 ff.unique_work | unsigned int  |  local work allowance for the entire uniqueness attempt | 1000000
+finite_set.reuse_witness | bool  |  reuse known distinguishing members instead of introducing finite-set extensionality witnesses (may change branching) | false
 flat | bool  |  create nary applications for +,*,bvadd,bvmul,bvand,bvor,bvxor | true
 flat_and_or | bool  |  create nary applications for and,or | true
 force_cleanup | bool  |  force cleanup to remove tautologies and simplify clauses | false
@@ -2464,6 +2531,7 @@ macro_finder | bool  |  try to find universally quantified formulas that can be 
 max_conflicts | unsigned int  |  maximum number of conflicts before giving up. | 4294967295
 max_degree | unsigned int  |  max degree of algebraic numbers (and power operators) processed by simplifier. | 64
 max_memory | unsigned int  |  maximum amount of memory in megabytes | 4294967295
+max_recfun_unfoldings | unsigned int  |  maximum number of recursive function unfoldings when simplifying a term. Applications beyond the limit are not unfolded by the simplifier. | 100000
 max_rounds | unsigned int  |  maximum number of rounds. | 4
 max_steps | unsigned int  |  maximum number of steps | 4294967295
 mbqi | bool  |  model based quantifier instantiation (MBQI) | true
@@ -2488,6 +2556,7 @@ phase.sticky | bool  |  use sticky phase caching | true
 phase_caching_off | unsigned int  |  number of conflicts while phase caching is off | 100
 phase_caching_on | unsigned int  |  number of conflicts while phase caching is on | 400
 phase_selection | unsigned int  |  phase selection heuristic: 0 - always false, 1 - always true, 2 - phase caching, 3 - phase caching conservative, 4 - phase caching conservative 2, 5 - random, 6 - number of occurrences, 7 - theory | 3
+preprocess | bool  |  (default: true) apply the smt preprocessor to the goal |
 prob_search | bool  |  use probsat local search instead of CDCL | false
 probing | bool  |  apply failed literal detection during simplification | true
 probing_binary | bool  |  probe binary clauses | true
@@ -2552,18 +2621,23 @@ scc | bool  |  eliminate Boolean variables by computing strongly connected compo
 scc.tr | bool  |  apply transitive reduction, eliminate redundant binary clauses | true
 search.sat.conflicts | unsigned int  |  period for solving for sat (in number of conflicts) | 400
 search.unsat.conflicts | unsigned int  |  period for solving for unsat (in number of conflicts) | 400
-seq.max_unfolding | unsigned int  |  maximal unfolding depth for checking string equations and regular expressions | 1000000000
-seq.min_unfolding | unsigned int  |  initial bound for strings whose lengths are bounded by iterative deepening. Set this to a higher value if there are only models with larger string lengths | 1
-seq.parikh_chars | unsigned int  |  how many distinct characters the Parikh abstraction keeps apart. The remaining characters share one class | 6
-seq.parikh_k | unsigned int  |  maximal factor length of the Parikh abstraction over word equations. 1 counts single characters, 2 also counts adjacent pairs. 0 disables the abstraction. Values above 2 are clamped to 2 | 0
-seq.parikh_n | unsigned int  |  maximal modulus the Parikh abstraction over word equations uses to separate positions by their residue. 1 ignores positions | 2
+seq.block_compression | unsigned int  |  nseq: split a variable against a whole character block at once; 0 means unlimited | 0
+seq.eq_approx | bool  |  nseq: enable eq_approx_split (c3's opt-in rule) | false
+seq.mem_monadic_endgame | bool  |  nseq: use seq_monadic with ambient length bounds as the end-game witness solver | false
+seq.mem_parikh | bool  |  nseq: enable mem_parikh_split (c3's Parikh feasibility check) | false
+seq.monadic_leaf | bool  |  nseq: enable mem_leaf_split, the whole-language monadic decision over plain regex memberships | true
+seq.monadic_leaf_budget | unsigned int  |  nseq: work budget for mem_leaf_split's per-node ask | 300000
+seq.monadic_leaf_budget_root | unsigned int  |  nseq: work budget for mem_leaf_split's root-only ask | 50000
+seq.monadic_leaf_root | bool  |  nseq: run one refutation-only mem_leaf_split ask at the search root | true
+seq.monadic_leaf_root_period | unsigned int  |  nseq: while equations are pending, retry the root-only mem_leaf_split ask every N split() visits (0 = ask once only) | 64
+seq.power_trichotomy | bool  |  nseq: enable decomposition of power terms based on each other | true
 seq.regex_budget | unsigned int  |  work budget (search nodes and product expansions) for a single decision of the monadic regular-expression solver, after which it gives up. A budget of 0 makes it give up immediately | 1000000
-seq.regex_monadic | bool  |  use the monadic regular-expression end-game solver | true
 seq.regex_orientation | symbol  |  direction the monadic regular-expression solver reads memberships in. options are: 'forward', 'reversed' (solve rev(t) in rev(R), which is equisatisfiable and can have a far smaller derivative automaton), 'retry' (read forwards and, if the search runs out of budget, read the same decision backwards) | retry
+seq.regex_precheck | bool  |  nseq: incremental single-variable regex-intersection feasibility check | true
 seq.regex_split | unsigned int  |  maximum refinement rounds the monadic regular-expression solver spends decomposing a membership in an intersection of regexes, once reading the decision in both directions has run out of budget. Each round decides a relaxation that keeps only some of the intersected regexes: a relaxation that is unsatisfiable refutes the original, and a model accepted by every dropped regex satisfies it. 0 disables the decomposition | 10
 seq.regex_transition_mode | symbol  |  transition mode of the monadic regular-expression solver. options are: 'light-ant' (split derivative targets over top-level unions), 'brz' (keep derivative targets in Brzozowski normal form) | light-ant
-seq.split_w_len | bool  |  enable splitting guided by length constraints | true
-seq.validate | bool  |  enable self-validation of theory axioms created by seq theory | false
+seq.regular | bool  |  nseq: group regular string observations and take exact preimages before general rewriting | true
+seq.regular_max_steps | unsigned int  |  nseq: work limit for transactional grouped regular preprocessing | 100000
 simplify.delay | unsigned int  |  set initial delay of simplification by a conflict count | 0
 sls.enable | bool  |  enable sls co-processor with SMT engine | false
 sls.parallel | bool  |  use sls co-processor in parallel or sequential with SMT engine | true
@@ -2578,7 +2652,7 @@ sort_disjunctions | bool  |  sort subterms in disjunctions | true
 sort_store | bool  |  sort nested stores when the indices are known to be different | false
 sort_sums | bool  |  sort the arguments of + application. | false
 split_concat_eq | bool  |  split equalities of the form (= (concat t1 t2) t3) | false
-string_solver | symbol  |  solver for string/sequence theories. options are: 'z3str3' (specialized string solver), 'seq' (sequence solver), 'auto' (use static features to choose best solver), 'empty' (a no-op solver that forces an answer unknown if strings were used), 'none' (no solver) | seq
+string_solver | symbol  |  string/sequence solver: nseq (also seq or auto), empty, char, or none | nseq
 subsumption | bool  |  eliminate subsumed clauses | true
 subsumption.limit | unsigned int  |  approx. maximum number of literals visited during subsumption (and subsumption resolution) | 100000000
 term_enumeration | bool  |  use term enumeration to populate instantiation sets for higher-order variables during model-based quantifier instantiation | false
@@ -2635,7 +2709,7 @@ cache_all | bool  |  cache all intermediate results. | false
 canonicalize | bool  |  canonicalize polynomials. | true
 check_lemmas | bool  |  check lemmas on the fly using an independent nlsat solver | false
 common_patterns | bool  |  minimize the number of auxiliary variables during CNF encoding by identifying commonly used patterns | true
-complete | bool  |  add constraints to make sure that any interpretation of a underspecified arithmetic operators is a function. The result will include additional uninterpreted functions/constants: /0, div0, mod0, 0^0, neg-root | true
+complete | bool  |  add constraints to make sure that any interpretation of a underspecified arithmetic operators is a function. The result will include additional uninterpreted functions/constants: /0, div0, mod0, neg-root | true
 context_solve | bool  |  solve equalities under disjunctions. | false
 distributivity | bool  |  minimize the number of auxiliary variables during CNF encoding by applying distributivity over unshared subformulas | true
 distributivity_blowup | unsigned int  |  maximum overhead for applying distributivity during CNF encoding | 32
@@ -2688,6 +2762,7 @@ max_conflicts | unsigned int  |  maximum number of conflicts. | 4294967295
 max_degree | unsigned int  |  max degree of algebraic numbers (and power operators) processed by simplifier. | 64
 max_memory | unsigned int  |  maximum amount of memory in megabytes | 4294967295
 max_prime | unsigned int  |  (default: infty) Z3 polynomial factorization is composed of three steps: factorization in GF(p), lifting and search. This parameter limits the maximum prime number p to be used in the first step. |
+max_recfun_unfoldings | unsigned int  |  maximum number of recursive function unfoldings when simplifying a term. Applications beyond the limit are not unfolded by the simplifier. | 100000
 max_rounds | unsigned int  |  maximum number of rounds. | 4
 max_search_size | unsigned int  |  (default: infty) Z3 polynomial factorization is composed of three steps: factorization in GF(p), lifting and search. This parameter can be used to limit the search space. |
 max_steps | unsigned int  |  maximum number of steps | 4294967295
@@ -2709,6 +2784,10 @@ shuffle_vars | bool  |  use a random variable order. | false
 simple_check | bool  |  precheck polynomials using variables sign | false
 simplify_conflicts | bool  |  simplify conflicts using equalities before resolving them in nlsat solver. | true
 sk_hack | bool  |  hack for VCC | false
+solve_eqs.context_solve | bool  |  solve equalities within disjunctions. | true
+solve_eqs.ite_solver | bool  |  use if-then-else solvers. | true
+solve_eqs.max_occs | unsigned int  |  maximum number of occurrences for considering a variable for gaussian eliminations. | 4294967295
+solve_eqs.theory_solver | bool  |  use theory solvers. | true
 solve_eqs_max_occs | unsigned int  |  (default: infty) maximum number of occurrences for considering a variable for gaussian eliminations. | 4294967295
 som | bool  |  put polynomials in sum-of-monomials form | false
 som_blowup | unsigned int  |  maximum increase of monomials generated when putting a polynomial in sum-of-monomials normal form | 10
@@ -2842,6 +2921,7 @@ local_ctx | bool  |  perform local (i.e., cheap) context simplifications | false
 local_ctx_limit | unsigned int  |  limit for applying local context simplifier | 4294967295
 max_degree | unsigned int  |  max degree of algebraic numbers (and power operators) processed by simplifier. | 64
 max_memory | unsigned int  |  maximum amount of memory in megabytes | 4294967295
+max_recfun_unfoldings | unsigned int  |  maximum number of recursive function unfoldings when simplifying a term. Applications beyond the limit are not unfolded by the simplifier. | 100000
 max_steps | unsigned int  |  maximum number of steps | 4294967295
 mul2concat | bool  |  replace multiplication by a power of two into a concatenation | false
 mul_to_power | bool  |  collpase (* t ... t) into (^ t k), it is ignored if expand_power is true. | false
@@ -2993,6 +3073,7 @@ bce_delay | unsigned int  |  delay eliminate blocked clauses until simplificatio
 blocked_clause_limit | unsigned int  |  maximum number of literals visited during blocked clause elimination | 100000000
 branching.anti_exploration | bool  |  apply anti-exploration heuristic for branch selection | false
 branching.heuristic | symbol  |  branching heuristic vsids, chb | vsids
+branching.stale_lowest | bool  |  vsids only: once there has been a conflict, when the best variable by activity is stale (activity below the activity increment divided by 2^10), decide the lowest-index unassigned variable instead | true
 burst_search | unsigned int  |  number of conflicts before first global simplification | 100
 cardinality.encoding | symbol  |  encoding used for at-most-k constraints: grouped, bimander, ordered, unate, circuit | grouped
 cardinality.solver | bool  |  use cardinality solver | true
@@ -3195,6 +3276,7 @@ local_ctx | bool  |  perform local (i.e., cheap) context simplifications | false
 local_ctx_limit | unsigned int  |  limit for applying local context simplifier | 4294967295
 max_degree | unsigned int  |  max degree of algebraic numbers (and power operators) processed by simplifier. | 64
 max_memory | unsigned int  |  maximum amount of memory in megabytes | 4294967295
+max_recfun_unfoldings | unsigned int  |  maximum number of recursive function unfoldings when simplifying a term. Applications beyond the limit are not unfolded by the simplifier. | 100000
 max_steps | unsigned int  |  maximum number of steps | 4294967295
 mul2concat | bool  |  replace multiplication by a power of two into a concatenation | false
 mul_to_power | bool  |  collpase (* t ... t) into (^ t k), it is ignored if expand_power is true. | false
@@ -3269,6 +3351,10 @@ where `x` was solved as `(+ 5 y)`.
 context_solve | bool  |  solve equalities under disjunctions. | false
 eliminate_mod | bool  |  eliminate modulus from equations | true
 ite_solver | bool  |  use if-then-else solver. | true
+solve_eqs.context_solve | bool  |  solve equalities within disjunctions. | true
+solve_eqs.ite_solver | bool  |  use if-then-else solvers. | true
+solve_eqs.max_occs | unsigned int  |  maximum number of occurrences for considering a variable for gaussian eliminations. | 4294967295
+solve_eqs.theory_solver | bool  |  use theory solvers. | true
 solve_eqs_max_occs | unsigned int  |  (default: infty) maximum number of occurrences for considering a variable for gaussian eliminations. | 4294967295
 theory_solver | bool  |  theory solvers. | true
 
@@ -3410,6 +3496,7 @@ local_ctx | bool  |  perform local (i.e., cheap) context simplifications | false
 local_ctx_limit | unsigned int  |  limit for applying local context simplifier | 4294967295
 max_degree | unsigned int  |  max degree of algebraic numbers (and power operators) processed by simplifier. | 64
 max_memory | unsigned int  |  (default: infty) maximum amount of memory in megabytes. | 4294967295
+max_recfun_unfoldings | unsigned int  |  maximum number of recursive function unfoldings when simplifying a term. Applications beyond the limit are not unfolded by the simplifier. | 100000
 max_steps | unsigned int  |  maximum number of steps | 4294967295
 mul2concat | bool  |  replace multiplication by a power of two into a concatenation | false
 mul_to_power | bool  |  collpase (* t ... t) into (^ t k), it is ignored if expand_power is true. | false

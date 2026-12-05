@@ -1,4 +1,4 @@
-<!-- Generated from Z3Prover/z3 release z3-5.3.3. Do not edit manually. -->
+<!-- Generated from Z3Prover/z3 release z3-5.5.0. Do not edit manually. -->
 
 Z3 Options
 
@@ -62,6 +62,23 @@ default_tactic | symbol  |  overwrite default tactic in strategic solver |
 lia2card.max_ite_nesting | unsigned int  |  maximal nesting depth for ite expressions to be compiled into PB constraints | 4
 lia2card.max_range | unsigned int  |  maximal range of integers to compilation into Booleans | 100
 propagate_values.max_rounds | unsigned int  |  maximal number of rounds to propagate values. | 4
+qfbv.aig.max_memory | unsigned int  |  run the steps after bit-blasting (simplify, solve-eqs, aig) only while the process has allocated fewer than this many megabytes | 300
+qfbv.postblast.aig.enabled | bool  |  run the aig pass after bit-blasting | true
+qfbv.postblast.simp.enabled | bool  |  run the simplify pass after bit-blasting | true
+qfbv.postblast.solve_eqs.enabled | bool  |  run solve-eqs after bit-blasting (smt.solve_eqs=false disables it in any case) | true
+qfbv.preamble.canonical_sums.enabled | bool  |  run bv-canonical-sums before max-bv-sharing in the QF_BV preamble: write linear sums in a canonical form and balance linear equalities | true
+qfbv.preamble.canonical_sums.size_guard | bool  |  keep the rewrite of bv-canonical-sums in the QF_BV preamble only if it shrinks the bit-blasted sums and their context | true
+qfbv.preamble.canonical_sums.size_guard_max_bits | unsigned int  |  skip bv-canonical-sums in the QF_BV preamble if its size guard would blast more bits than this | 1000000
+qfbv.preamble.hoist.enabled | bool  |  run the hoist_mul simplify pass of the QF_BV preamble | true
+qfbv.preamble.hoist.hoist_mul | bool  |  hoist_mul in the hoist simplify pass of the QF_BV preamble | true
+qfbv.preamble.hoist.som | bool  |  som in the hoist simplify pass of the QF_BV preamble | false
+qfbv.preamble.simp2.enabled | bool  |  run the second simplify pass of the QF_BV preamble | true
+qfbv.preamble.simp2.flat | bool  |  flat in the second simplify pass of the QF_BV preamble | true
+qfbv.preamble.simp2.hoist_mul | bool  |  hoist_mul in the second simplify pass of the QF_BV preamble (off while som is on) | false
+qfbv.preamble.simp2.push_ite_bv | bool  |  push_ite_bv in the second simplify pass of the QF_BV preamble | false
+qfbv.preamble.simp2.som | bool  |  som in the second simplify pass of the QF_BV preamble (needs flat) | true
+qfbv.preamble.solve_eqs.enabled | bool  |  run solve-eqs in the QF_BV preamble (smt.solve_eqs=false disables it in any case) | true
+qfbv.preamble.solve_eqs.max_occs | unsigned int  |  solve_eqs.max_occs in the QF_BV preamble: maximum number of occurrences for considering a variable for gaussian eliminations | 2
 randomizer.seed | unsigned int  |  seed for randomizer pre-processor | 0
 solve_eqs.context_solve | bool  |  solve equalities within disjunctions. | true
 solve_eqs.ite_solver | bool  |  use if-then-else solvers. | true
@@ -120,6 +137,7 @@ bce_delay | unsigned int  |  delay eliminate blocked clauses until simplificatio
 blocked_clause_limit | unsigned int  |  maximum number of literals visited during blocked clause elimination | 100000000
 branching.anti_exploration | bool  |  apply anti-exploration heuristic for branch selection | false
 branching.heuristic | symbol  |  branching heuristic vsids, chb | vsids
+branching.stale_lowest | bool  |  vsids only: once there has been a conflict, when the best variable by activity is stale (activity below the activity increment divided by 2^10), decide the lowest-index unassigned variable instead | true
 burst_search | unsigned int  |  number of conflicts before first global simplification | 100
 cardinality.encoding | symbol  |  encoding used for at-most-k constraints: grouped, bimander, ordered, unate, circuit | grouped
 cardinality.solver | bool  |  use cardinality solver | true
@@ -309,6 +327,7 @@ optimization parameters
 dump_benchmarks | bool  |  dump benchmarks for profiling | false
 dump_models | bool  |  display intermediary models to stdout | false
 elim_01 | bool  |  eliminate 01 variables | true
+elim_quantifiers_rlimit | unsigned int  |  resource limit for replacing hard constraints that quantify over linear integer or linear real arithmetic by equivalent quantifier-free constraints before optimization (0 disables it) | 1000000
 enable_core_rotate | bool  |  enable core rotation to both sample cores and correction sets | false
 enable_lns | bool  |  enable LNS during weighted maxsat | false
 enable_sat | bool  |  enable the new SAT core for propositional constraints | true
@@ -334,6 +353,8 @@ optsmt_engine | symbol  |  select optimization engine: 'basic', 'symba' | basic
 optsmt_lex_after_unbounded | bool  |  after an unbounded lexicographic objective, determine later arithmetic objectives as the limits of their optima; false leaves them as unrestricted intervals | true
 optsmt_nlsat | bool  |  optimize real objectives under nonlinear constraints exactly over nlsat cells (algebraic optima print as root-obj; unboundedness proven by native nlsat projection under an escalating rlimit budget) | true
 optsmt_nlsat_supremum_rlimit | unsigned int  |  resource limit for certifying finite open suprema with native nlsat projection (0 disables the extra check) | 100000
+optsmt_unbounded_curve | bool  |  certify an unbounded objective along a polynomial curve through recent models (a ray, a quadratic, a cubic, or a unit direction) whose points all satisfy the hard constraints; applies to integer and mixed objectives as well | true
+pareto_cone_rlimit | unsigned int  |  resource limit for the step that, once a Pareto climb finds a dominating model, maximizes the objectives in turn over the models that are at least as good as that one, so that a continuous front yields a point (0 disables it) | 1000000
 pareto_nlsat | bool  |  enumerate Pareto fronts of pure NRA problems over an nlsat-backed solver, comparing objectives against exact algebraic model values instead of rounded isolating-interval endpoints | true
 pareto_nlsat_max_lemmas | unsigned int  |  maximum number of independent learned clauses retained between Pareto climbs; shorter clauses are preferred | 128
 pareto_nlsat_reuse | bool  |  reuse nlsat clauses across Pareto checks on polynomial real problems; false keeps the exact solver that starts each check from scratch | true
@@ -681,6 +702,7 @@ local_ctx_limit | unsigned int  |  limit for applying local context simplifier |
 max_degree | unsigned int  |  max degree of algebraic numbers (and power operators) processed by simplifier. | 64
 max_memory | unsigned int  |  maximum amount of memory in megabytes | 4294967295
 max_power_expansion | unsigned int  |  maximal exponent of a sequence power that is expanded into a concatenation | 2
+max_recfun_unfoldings | unsigned int  |  maximum number of recursive function unfoldings when simplifying a term. Applications beyond the limit are not unfolded by the simplifier. | 100000
 max_steps | unsigned int  |  maximum number of steps | 4294967295
 mul2concat | bool  |  replace multiplication by a power of two into a concatenation | false
 mul_to_power | bool  |  collpase (* t ... t) into (^ t k), it is ignored if expand_power is true. | false
@@ -790,6 +812,7 @@ bv.solver | unsigned int  |  bit-vector solver engine: 0 - bit-blasting, 1 - pol
 bv.watch_diseq | bool  |  use watch lists instead of eager axioms for bit-vectors | false
 candidate_models | bool  |  create candidate models even when quantifier or theory reasoning is incomplete | false
 case_split | unsigned int  |  0 - case split based on variable activity, 1 - similar to 0, but delay case splits created during the search, 2 - similar to 0, but cache the relevancy, 3 - case split based on relevancy (structural splitting), 4 - case split on relevancy and activity, 5 - case split on relevancy and current goal, 6 - activity-based case split with theory-aware branching activity | 1
+case_split_relevant_first | bool  |  prefer relevant variables in activity-based case splits (case_split=0,1,2) when relevancy is enabled | false
 clause_proof | bool  |  record a clausal proof; with proof=true, replace learned-clause proof DAGs by a clause trail | false
 core.extend_nonlocal_patterns | bool  |  extend unsat cores with literals that have quantifiers with patterns that contain symbols which are not in the quantifier's body | false
 core.extend_patterns | bool  |  extend unsat core with literals that trigger (potential) quantifier instances | false
@@ -856,6 +879,7 @@ ff.unique_depth | unsigned int  |  maximum Boolean split depth in uniqueness sea
 ff.unique_equalities | bool  |  add derived root equalities after uniqueness propagation | false
 ff.unique_nodes | unsigned int  |  maximum nodes in uniqueness search | 50000
 ff.unique_work | unsigned int  |  local work allowance for the entire uniqueness attempt | 1000000
+finite_set.reuse_witness | bool  |  reuse known distinguishing members instead of introducing finite-set extensionality witnesses (may change branching) | false
 ho_matching | bool  |  higher-order matching for quantifier instantiation | false
 ho_matching_bound | unsigned int  |  per-problem expansion-step budget of the higher-order matching search; bounds the (undecidable) HO unification to guarantee termination | 10000
 ho_qmatcher | bool  |  higher-order matching and term-enumeration quantifier engine | false
@@ -901,24 +925,29 @@ restart.max | unsigned int  |  maximal number of restarts. | 4294967295
 restart_factor | double  |  when using geometric (or inner-outer-geometric) progression of restarts, it specifies the constant used to multiply the current restart threshold | 1.1
 restart_strategy | unsigned int  |  0 - geometric, 1 - inner-outer-geometric, 2 - luby, 3 - fixed, 4 - arithmetic | 1
 restricted_quasi_macros | bool  |  try to find universally quantified formulas that are restricted quasi-macros | false
-seq.max_unfolding | unsigned int  |  maximal unfolding depth for checking string equations and regular expressions | 1000000000
-seq.min_unfolding | unsigned int  |  initial bound for strings whose lengths are bounded by iterative deepening. Set this to a higher value if there are only models with larger string lengths | 1
-seq.parikh_chars | unsigned int  |  how many distinct characters the Parikh abstraction keeps apart. The remaining characters share one class | 6
-seq.parikh_k | unsigned int  |  maximal factor length of the Parikh abstraction over word equations. 1 counts single characters, 2 also counts adjacent pairs. 0 disables the abstraction. Values above 2 are clamped to 2 | 0
-seq.parikh_n | unsigned int  |  maximal modulus the Parikh abstraction over word equations uses to separate positions by their residue. 1 ignores positions | 2
+seq.block_compression | unsigned int  |  nseq: split a variable against a whole character block at once; 0 means unlimited | 0
+seq.eq_approx | bool  |  nseq: enable eq_approx_split (c3's opt-in rule) | false
+seq.mem_monadic_endgame | bool  |  nseq: use seq_monadic with ambient length bounds as the end-game witness solver | false
+seq.mem_parikh | bool  |  nseq: enable mem_parikh_split (c3's Parikh feasibility check) | false
+seq.monadic_leaf | bool  |  nseq: enable mem_leaf_split, the whole-language monadic decision over plain regex memberships | true
+seq.monadic_leaf_budget | unsigned int  |  nseq: work budget for mem_leaf_split's per-node ask | 300000
+seq.monadic_leaf_budget_root | unsigned int  |  nseq: work budget for mem_leaf_split's root-only ask | 50000
+seq.monadic_leaf_root | bool  |  nseq: run one refutation-only mem_leaf_split ask at the search root | true
+seq.monadic_leaf_root_period | unsigned int  |  nseq: while equations are pending, retry the root-only mem_leaf_split ask every N split() visits (0 = ask once only) | 64
+seq.power_trichotomy | bool  |  nseq: enable decomposition of power terms based on each other | true
 seq.regex_budget | unsigned int  |  work budget (search nodes and product expansions) for a single decision of the monadic regular-expression solver, after which it gives up. A budget of 0 makes it give up immediately | 1000000
-seq.regex_monadic | bool  |  use the monadic regular-expression end-game solver | true
 seq.regex_orientation | symbol  |  direction the monadic regular-expression solver reads memberships in. options are: 'forward', 'reversed' (solve rev(t) in rev(R), which is equisatisfiable and can have a far smaller derivative automaton), 'retry' (read forwards and, if the search runs out of budget, read the same decision backwards) | retry
+seq.regex_precheck | bool  |  nseq: incremental single-variable regex-intersection feasibility check | true
 seq.regex_split | unsigned int  |  maximum refinement rounds the monadic regular-expression solver spends decomposing a membership in an intersection of regexes, once reading the decision in both directions has run out of budget. Each round decides a relaxation that keeps only some of the intersected regexes: a relaxation that is unsatisfiable refutes the original, and a model accepted by every dropped regex satisfies it. 0 disables the decomposition | 10
 seq.regex_transition_mode | symbol  |  transition mode of the monadic regular-expression solver. options are: 'light-ant' (split derivative targets over top-level unions), 'brz' (keep derivative targets in Brzozowski normal form) | light-ant
-seq.split_w_len | bool  |  enable splitting guided by length constraints | true
-seq.validate | bool  |  enable self-validation of theory axioms created by seq theory | false
+seq.regular | bool  |  nseq: group regular string observations and take exact preimages before general rewriting | true
+seq.regular_max_steps | unsigned int  |  nseq: work limit for transactional grouped regular preprocessing | 100000
 sls.enable | bool  |  enable sls co-processor with SMT engine | false
 sls.parallel | bool  |  use sls co-processor in parallel or sequential with SMT engine | true
 solve_eqs | bool  |  pre-processing: solve equalities | true
 solve_eqs.linear | bool  |  allow only linear substitutions where a variable is replaced by a term having at most one non-constant argument | false
 solve_eqs.non_ground | bool  |  pre-processing: solve equalities. Allow eliminating variables by non-ground solutions which can break behavior for model evaluation. | true
-string_solver | symbol  |  solver for string/sequence theories. options are: 'z3str3' (specialized string solver), 'seq' (sequence solver), 'auto' (use static features to choose best solver), 'empty' (a no-op solver that forces an answer unknown if strings were used), 'none' (no solver) | seq
+string_solver | symbol  |  string/sequence solver: nseq (also seq or auto), empty, char, or none | nseq
 term_enumeration | bool  |  use term enumeration to populate instantiation sets for higher-order variables during model-based quantifier instantiation | false
 theory_aware_branching | bool  |  Allow the context to use extra information from theory solvers regarding literal branching prioritization. | false
 theory_case_split | bool  |  Allow the context to use heuristics involving theory case splits, which are a set of literals of which exactly one can be assigned True. If this option is false, the context will generate extra axioms to enforce this instead. | false
